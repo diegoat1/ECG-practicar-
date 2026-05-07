@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ECG Practicar - Learning Tool</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --primary:#1a5276;--primary-light:#2980b9;--secondary:#2ecc71;--danger:#e74c3c;
+  --bg:#f0f4f8;--card:#fff;--text:#2c3e50;--text-light:#7f8c8d;--border:#dfe6e9;
+  --shadow:0 2px 12px rgba(0,0,0,.08);--radius:10px;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;min-height:100vh}
+header{background:linear-gradient(135deg,var(--primary),var(--primary-light));color:#fff;padding:16px 24px;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+header h1{font-size:1.4rem;font-weight:700;display:inline}
+header span.subtitle{font-size:.85rem;opacity:.8;margin-left:8px}
+nav{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+nav button{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:#fff;padding:8px 16px;border-radius:20px;cursor:pointer;font-size:.85rem;transition:.2s}
+nav button:hover,nav button.active{background:#fff;color:var(--primary)}
+main{max-width:1100px;margin:0 auto;padding:20px}
+.hidden{display:none!important}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:24px;margin-bottom:20px}
+.btn{display:inline-block;padding:10px 20px;border-radius:8px;border:none;cursor:pointer;font-size:.95rem;font-weight:500;transition:.2s}
+.btn-primary{background:var(--primary);color:#fff}.btn-primary:hover{background:var(--primary-light)}
+.btn-secondary{background:var(--secondary);color:#fff}.btn-secondary:hover{opacity:.9}
+.btn-danger{background:var(--danger);color:#fff}.btn-danger:hover{opacity:.9}
+.btn-outline{background:transparent;border:2px solid var(--primary);color:var(--primary)}.btn-outline:hover{background:var(--primary);color:#fff}
+
+/* HOME */
+#screen-home .hero{text-align:center;padding:40px 20px}
+#screen-home .hero h2{font-size:2rem;color:var(--primary);margin-bottom:8px}
+#screen-home .hero p{color:var(--text-light);font-size:1.1rem}
+.stats-bar{display:flex;gap:16px;justify-content:center;margin:24px 0;flex-wrap:wrap}
+.stat-chip{background:var(--card);padding:12px 20px;border-radius:var(--radius);box-shadow:var(--shadow);text-align:center;min-width:120px}
+.stat-chip .num{font-size:1.8rem;font-weight:700;color:var(--primary)}
+.stat-chip .lbl{font-size:.75rem;color:var(--text-light);text-transform:uppercase}
+.cat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;margin-top:24px}
+.cat-card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;cursor:pointer;transition:.2s;border-left:4px solid var(--primary);text-align:center}
+.cat-card:hover{transform:translateY(-3px);box-shadow:0 6px 20px rgba(0,0,0,.12)}
+.cat-card .icon{font-size:2rem;margin-bottom:8px}
+.cat-card .name{font-weight:600;font-size:.95rem}
+.cat-card .count{font-size:.8rem;color:var(--text-light);margin-top:4px}
+
+/* QUIZ */
+.quiz-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:8px}
+.quiz-header .progress-text{font-size:.9rem;color:var(--text-light)}
+.progress-bar-wrap{width:100%;height:6px;background:var(--border);border-radius:3px;margin-bottom:16px}
+.progress-bar-fill{height:100%;background:var(--secondary);border-radius:3px;transition:width .3s}
+.ecg-container{text-align:center;margin-bottom:20px;cursor:zoom-in;position:relative;background:#fafafa;border-radius:8px;border:1px solid var(--border);overflow:hidden;min-height:180px}
+.ecg-container img{max-width:100%;height:auto;max-height:400px;object-fit:contain;display:block;margin:0 auto}
+.ecg-container .img-error{padding:40px;color:var(--text-light);font-style:italic}
+.scenario{font-style:italic;color:var(--text);margin-bottom:16px;padding:12px 16px;background:#f8f9fa;border-radius:8px;border-left:3px solid var(--primary-light)}
+.question-text{font-weight:600;font-size:1.1rem;margin-bottom:16px}
+.choices{display:flex;flex-direction:column;gap:10px}
+.choice-btn{width:100%;text-align:left;padding:14px 18px;border:2px solid var(--border);border-radius:8px;background:var(--card);cursor:pointer;font-size:.95rem;transition:.15s;line-height:1.4}
+.choice-btn:hover:not(.disabled){border-color:var(--primary-light);background:#eaf2f8}
+.choice-btn.correct{border-color:var(--secondary);background:#e8f8f0;font-weight:600}
+.choice-btn.wrong{border-color:var(--danger);background:#fce8e6}
+.choice-btn.disabled{cursor:default;opacity:.85}
+.choice-btn .letter{display:inline-block;width:28px;height:28px;line-height:28px;text-align:center;border-radius:50%;background:var(--border);font-weight:700;font-size:.85rem;margin-right:10px;flex-shrink:0}
+.choice-btn.correct .letter{background:var(--secondary);color:#fff}
+.choice-btn.wrong .letter{background:var(--danger);color:#fff}
+.explanation{margin-top:16px;padding:16px;border-radius:8px;line-height:1.5;font-size:.95rem}
+.explanation.correct-exp{background:#e8f8f0;border:1px solid var(--secondary)}
+.explanation.wrong-exp{background:#fce8e6;border:1px solid var(--danger)}
+.explanation h4{margin-bottom:6px}
+.explanation .full-diag{white-space:pre-line;margin-top:8px;padding:10px;background:rgba(255,255,255,.6);border-radius:6px;font-size:.9rem}
+.quiz-nav{display:flex;justify-content:space-between;margin-top:20px;gap:10px;flex-wrap:wrap}
+.source-link{font-size:.8rem;color:var(--text-light);margin-top:8px;text-align:right}
+.source-link a{color:var(--primary-light)}
+
+/* FILTERS */
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;align-items:center}
+.filters select,.filters input{padding:8px 12px;border:1px solid var(--border);border-radius:6px;font-size:.9rem;background:#fff}
+.filters label{font-size:.85rem;color:var(--text-light);display:flex;align-items:center;gap:4px}
+
+/* BROWSE */
+.browse-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+.browse-card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;cursor:pointer;transition:.2s}
+.browse-card:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,0,0,.12)}
+.browse-card img{width:100%;height:140px;object-fit:cover;background:#f5f5f5}
+.browse-card .info{padding:12px}
+.browse-card .info h4{font-size:.9rem;margin-bottom:4px}
+.browse-card .info .lvl{font-size:.75rem;color:var(--text-light)}
+.browse-card .info .diag{font-size:.8rem;color:var(--primary);margin-top:4px;font-weight:500}
+.browse-pager{display:flex;justify-content:center;gap:8px;margin-top:20px}
+
+/* STATS */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.stat-card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px}
+.stat-card h4{font-size:.9rem;margin-bottom:10px;color:var(--text-light)}
+.stat-card .big-num{font-size:2.2rem;font-weight:700;color:var(--primary)}
+.bar-label{display:flex;justify-content:space-between;font-size:.85rem;margin-bottom:4px}
+.bar-outer{height:10px;background:var(--border);border-radius:5px;margin-bottom:12px;overflow:hidden}
+.bar-inner{height:100%;border-radius:5px;transition:width .4s}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px;cursor:zoom-out}
+.modal-overlay img{max-width:95%;max-height:95vh;object-fit:contain;border-radius:4px}
+
+/* RESULTS */
+.results-card{text-align:center;padding:40px 20px}
+.results-card .score{font-size:3rem;font-weight:700;margin:16px 0}
+.results-card .score.good{color:var(--secondary)}.results-card .score.bad{color:var(--danger)}.results-card .score.ok{color:#f39c12}
+
+/* LOADING */
+.loading{text-align:center;padding:60px;color:var(--text-light)}
+.loading .spinner{width:40px;height:40px;border:4px solid var(--border);border-top:4px solid var(--primary);border-radius:50%;animation:spin 1s linear infinite;margin:0 auto 16px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* RESPONSIVE */
+@media(max-width:768px){
+  header{padding:12px 16px}
+  main{padding:12px}
+  .card{padding:16px}
+  .cat-grid{grid-template-columns:repeat(2,1fr)}
+  .browse-grid{grid-template-columns:1fr}
+  .stats-grid{grid-template-columns:1fr}
+  #screen-home .hero h2{font-size:1.5rem}
+}
+@media(max-width:480px){
+  .cat-grid{grid-template-columns:1fr}
+  nav button{padding:6px 12px;font-size:.8rem}
+  .choice-btn{padding:12px 14px;font-size:.9rem}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>ECG Practicar</h1>
+  <span class="subtitle">500 Real ECG Cases</span>
+  <nav id="main-nav">
+    <button data-screen="home" class="active">Home</button>
+    <button data-screen="quiz">Quiz</button>
+    <button data-screen="browse">Browse</button>
+    <button data-screen="stats">Stats</button>
+  </nav>
+</header>
+
+<main id="app">
+  <!-- LOADING -->
+  <div id="screen-loading" class="loading">
+    <div class="spinner"></div>
+    <p>Loading 500 ECG cases...</p>
+  </div>
+
+  <!-- HOME -->
+  <section id="screen-home" class="hidden">
+    <div class="hero">
+      <h2>ECG Practice Tool</h2>
+      <p>Learn &amp; review ECG interpretation with 500 real clinical cases from ECG Made Simple</p>
+    </div>
+    <div class="stats-bar" id="home-stats"></div>
+    <div style="text-align:center;margin:24px 0">
+      <button class="btn btn-primary" style="font-size:1.1rem;padding:14px 32px" data-action="start-random-quiz">Start Random Quiz (20 questions)</button>
+    </div>
+    <h3 style="margin-bottom:12px;color:var(--primary)">Categories</h3>
+    <div class="cat-grid" id="cat-grid"></div>
+    <h3 style="margin:24px 0 12px;color:var(--primary)">By Level</h3>
+    <div class="cat-grid" id="level-grid"></div>
+  </section>
+
+  <!-- QUIZ -->
+  <section id="screen-quiz" class="hidden">
+    <div class="card">
+      <div class="filters" id="quiz-filters">
+        <select id="f-level"><option value="">All Levels</option></select>
+        <select id="f-category"><option value="">All Categories</option></select>
+        <select id="f-count">
+          <option value="10">10 questions</option>
+          <option value="20" selected>20 questions</option>
+          <option value="50">50 questions</option>
+          <option value="0">All</option>
+        </select>
+        <label><input type="checkbox" id="f-wrong-only"> Wrong only</label>
+        <label><input type="checkbox" id="f-unseen"> Unseen only</label>
+        <button class="btn btn-primary" data-action="start-quiz">Start</button>
+      </div>
+    </div>
+    <div id="quiz-area" class="hidden">
+      <div class="card">
+        <div class="quiz-header">
+          <span class="progress-text" id="q-progress">1 / 20</span>
+          <span class="progress-text" id="q-score">Score: 0/0</span>
+        </div>
+        <div class="progress-bar-wrap"><div class="progress-bar-fill" id="q-bar" style="width:0%"></div></div>
+        <div class="ecg-container" id="q-image" data-action="zoom-img"></div>
+        <div class="scenario" id="q-scenario"></div>
+        <div class="question-text">What is the most likely ECG diagnosis?</div>
+        <div class="choices" id="q-choices"></div>
+        <div id="q-explanation" class="hidden"></div>
+        <div class="source-link" id="q-source"></div>
+        <div class="quiz-nav">
+          <button class="btn btn-outline hidden" id="btn-prev" data-action="prev-q">Previous</button>
+          <span></span>
+          <button class="btn btn-primary hidden" id="btn-next" data-action="next-q">Next</button>
+        </div>
+      </div>
+    </div>
+    <div id="quiz-results" class="hidden">
+      <div class="card results-card">
+        <h2>Quiz Complete!</h2>
+        <div class="score" id="r-score"></div>
+        <p id="r-detail"></p>
+        <div id="r-breakdown" style="text-align:left;margin-top:20px"></div>
+        <div style="margin-top:24px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+          <button class="btn btn-primary" data-action="retry-quiz">Try Again</button>
+          <button class="btn btn-outline" data-action="review-wrong">Review Wrong Answers</button>
+          <button class="btn btn-outline" data-screen="home">Home</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BROWSE -->
+  <section id="screen-browse" class="hidden">
+    <div class="card">
+      <div class="filters">
+        <select id="b-level"><option value="">All Levels</option></select>
+        <select id="b-category"><option value="">All Categories</option></select>
+        <input type="text" id="b-search" placeholder="Search cases..." style="min-width:200px">
+        <span id="b-count" style="font-size:.85rem;color:var(--text-light)"></span>
+      </div>
+    </div>
+    <div class="browse-grid" id="browse-grid"></div>
+    <div class="browse-pager" id="browse-pager"></div>
+    <!-- Detail view -->
+    <div id="browse-detail" class="hidden">
+      <div class="card">
+        <button class="btn btn-outline" data-action="close-detail" style="margin-bottom:16px">&larr; Back to list</button>
+        <h3 id="bd-title"></h3>
+        <p style="color:var(--text-light);margin:4px 0 16px" id="bd-level"></p>
+        <div class="ecg-container" id="bd-image" data-action="zoom-img"></div>
+        <div class="scenario" id="bd-history"></div>
+        <details style="margin-top:16px">
+          <summary style="cursor:pointer;font-weight:600;color:var(--primary)">Show Diagnosis</summary>
+          <div id="bd-diagnosis" style="white-space:pre-line;padding:12px;margin-top:8px;background:#f8f9fa;border-radius:8px"></div>
+        </details>
+        <div class="source-link" id="bd-source" style="margin-top:12px"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STATS -->
+  <section id="screen-stats" class="hidden">
+    <h2 style="margin-bottom:16px;color:var(--primary)">Your Progress</h2>
+    <div class="stats-grid" id="stats-grid"></div>
+    <div style="margin-top:24px;text-align:center">
+      <button class="btn btn-danger" data-action="reset-stats">Reset All Progress</button>
+    </div>
+  </section>
+</main>
+
+<!-- Zoom modal -->
+<div class="modal-overlay hidden" id="img-modal" data-action="close-modal">
+  <img id="modal-img" src="" alt="ECG Zoom">
+</div>
+
+<footer style="text-align:center;padding:20px;color:var(--text-light);font-size:.8rem;margin-top:40px">
+  Content based on <a href="https://ecgmadesimple.ca" target="_blank" style="color:var(--primary-light)">ecgmadesimple.ca</a> | For educational purposes only
+</footer>
+
+<script>
+(function(){
+"use strict";
+
+const TAG_META = {
+  sinus_normal:{name:"Normal / Sinus Rhythm",icon:"💚",color:"#2ecc71"},
+  sinus_brady:{name:"Sinus Bradycardia",icon:"🐢",color:"#1abc9c"},
+  sinus_tachy:{name:"Sinus Tachycardia",icon:"🏃",color:"#e67e22"},
+  svt_fibflutter:{name:"AFib / Flutter",icon:"〰️",color:"#9b59b6"},
+  svt_reentrant:{name:"SVT / Reentrant",icon:"🔄",color:"#8e44ad"},
+  atrial_tachy:{name:"Atrial Tachycardia",icon:"⚡",color:"#e74c3c"},
+  atrial_ectopy:{name:"PACs / Atrial Ectopy",icon:"💛",color:"#f1c40f"},
+  junctional:{name:"Junctional Rhythms",icon:"🔗",color:"#16a085"},
+  av_block:{name:"AV Block",icon:"🚫",color:"#c0392b"},
+  bundle_block:{name:"Bundle Branch Block",icon:"🔀",color:"#2980b9"},
+  ischemia_mi:{name:"Ischemia / MI",icon:"💔",color:"#e74c3c"},
+  hypertrophy:{name:"Hypertrophy / Enlargement",icon:"💪",color:"#d35400"},
+  ventricular_rhythm:{name:"VT / VF",icon:"⚠️",color:"#c0392b"},
+  ventricular_ectopy:{name:"PVCs",icon:"💜",color:"#8e44ad"},
+  pericarditis:{name:"Pericarditis",icon:"🔥",color:"#e67e22"},
+  preexcitation:{name:"WPW / Pre-excitation",icon:"⚡",color:"#f39c12"},
+  lead_error:{name:"Lead Errors",icon:"🔌",color:"#7f8c8d"},
+  electrolyte:{name:"Electrolyte / Drug",icon:"💊",color:"#27ae60"},
+};
+
+const LEVEL_NAMES = {"1":"Level 1 (Basic)","2":"Level 2","3":"Level 3","4":"Level 4","5":"Level 5 (Advanced)","electrophysiology":"Electrophysiology"};
+
+let DATA = null;
+let state = {
+  screen:"loading",
+  quiz:{questions:[],index:0,answers:{},score:{c:0,t:0},config:{}},
+  browse:{page:0,filtered:[],perPage:24,detailCase:null},
+};
+
+function loadProgress(){
+  try{return JSON.parse(localStorage.getItem("ecg-progress"))||{}}catch(e){return{}}
+}
+function saveProgress(p){localStorage.setItem("ecg-progress",JSON.stringify(p))}
+function getProgress(){return loadProgress()}
+
+// DATA LOADING
+async function init(){
+  try{
+    const r = await fetch("cases.json");
+    DATA = await r.json();
+  }catch(e){
+    document.getElementById("screen-loading").innerHTML =
+      '<p style="color:var(--danger)">Error loading cases.json.<br>Make sure to serve via HTTP server:<br><code>python3 -m http.server 8080</code></p>';
+    return;
+  }
+  populateFilters();
+  showScreen("home");
+}
+
+function populateFilters(){
+  const levels = DATA.meta.levels;
+  ["f-level","b-level"].forEach(id=>{
+    const sel = document.getElementById(id);
+    levels.forEach(l=>{
+      const o = document.createElement("option");
+      o.value = l; o.textContent = LEVEL_NAMES[l]||("Level "+l);
+      sel.appendChild(o);
+    });
+  });
+  const tags = Object.keys(TAG_META).filter(t=>DATA.pool_by_tag[t]);
+  ["f-category","b-category"].forEach(id=>{
+    const sel = document.getElementById(id);
+    tags.forEach(t=>{
+      const o = document.createElement("option");
+      o.value = t; o.textContent = TAG_META[t]?.name||t;
+      sel.appendChild(o);
+    });
+  });
+}
+
+// NAVIGATION
+function showScreen(name){
+  state.screen = name;
+  document.querySelectorAll("main > section, #screen-loading").forEach(s=>s.classList.add("hidden"));
+  const el = document.getElementById("screen-"+name);
+  if(el) el.classList.remove("hidden");
+  document.querySelectorAll("#main-nav button").forEach(b=>{
+    b.classList.toggle("active", b.dataset.screen===name);
+  });
+  if(name==="home") renderHome();
+  if(name==="browse") renderBrowse();
+  if(name==="stats") renderStats();
+}
+
+// HOME
+function renderHome(){
+  const prog = getProgress();
+  const total = DATA.cases.length;
+  const answered = Object.keys(prog).length;
+  const correct = Object.values(prog).filter(v=>v.correct).length;
+  const pct = answered?Math.round(correct/answered*100):0;
+  document.getElementById("home-stats").innerHTML = `
+    <div class="stat-chip"><div class="num">${total}</div><div class="lbl">Total Cases</div></div>
+    <div class="stat-chip"><div class="num">${answered}</div><div class="lbl">Attempted</div></div>
+    <div class="stat-chip"><div class="num">${pct}%</div><div class="lbl">Accuracy</div></div>
+  `;
+  // Categories
+  const catGrid = document.getElementById("cat-grid");
+  catGrid.innerHTML = "";
+  Object.entries(TAG_META).forEach(([tag,m])=>{
+    const cnt = DATA.cases.filter(c=>c.tags.includes(tag)).length;
+    if(!cnt) return;
+    const d = document.createElement("div");
+    d.className = "cat-card";
+    d.style.borderLeftColor = m.color;
+    d.dataset.action = "quiz-category";
+    d.dataset.tag = tag;
+    d.innerHTML = `<div class="icon">${m.icon}</div><div class="name">${m.name}</div><div class="count">${cnt} cases</div>`;
+    catGrid.appendChild(d);
+  });
+  // Levels
+  const lvlGrid = document.getElementById("level-grid");
+  lvlGrid.innerHTML = "";
+  DATA.meta.levels.forEach(l=>{
+    const cnt = DATA.cases.filter(c=>String(c.level)===String(l)).length;
+    const d = document.createElement("div");
+    d.className = "cat-card";
+    d.dataset.action = "quiz-level";
+    d.dataset.level = l;
+    d.innerHTML = `<div class="icon">📋</div><div class="name">${LEVEL_NAMES[l]||l}</div><div class="count">${cnt} cases</div>`;
+    lvlGrid.appendChild(d);
+  });
+}
+
+// QUIZ ENGINE
+function filterCases(opts){
+  let cases = [...DATA.cases];
+  if(opts.level) cases = cases.filter(c=>String(c.level)===String(opts.level));
+  if(opts.tag) cases = cases.filter(c=>c.tags.includes(opts.tag));
+  const prog = getProgress();
+  if(opts.wrongOnly) cases = cases.filter(c=>prog[c.source_url]&&!prog[c.source_url].correct);
+  if(opts.unseenOnly) cases = cases.filter(c=>!prog[c.source_url]);
+  return cases;
+}
+
+function getPrimaryDiagnosis(c){
+  if(!c.diagnosis) return "Unknown";
+  const lines = c.diagnosis.split("\n").map(l=>l.replace(/^[-•,\s]+/,"").trim()).filter(Boolean);
+  // Skip generic "Sinus rhythm, XX/min" if there are more interesting findings
+  if(lines.length > 1){
+    const interesting = lines.filter(l=>!/^(Sinus rhythm|Normal sinus|Otherwise|Rate)\b/i.test(l));
+    if(interesting.length) return interesting.join("; ");
+  }
+  return lines.join("; ") || c.short || "Unknown";
+}
+
+function getDistractors(correctCase, allCases, count=3){
+  const correctDiag = getPrimaryDiagnosis(correctCase).toLowerCase();
+  const pool = [];
+  // Prefer same-tag cases for plausible distractors
+  const sameTags = allCases.filter(c=>c!==correctCase && c.tags.some(t=>correctCase.tags.includes(t)));
+  const others = allCases.filter(c=>c!==correctCase && !sameTags.includes(c));
+  const candidates = [...shuffle(sameTags), ...shuffle(others)];
+  const seen = new Set([correctDiag]);
+  for(const c of candidates){
+    const d = getPrimaryDiagnosis(c);
+    const dl = d.toLowerCase();
+    if(seen.has(dl)) continue;
+    if(dl.length < 3) continue;
+    seen.add(dl);
+    pool.push(d);
+    if(pool.length >= count) break;
+  }
+  // Pad with generic options if needed
+  const fallback = ["Normal sinus rhythm","Atrial fibrillation","Left bundle branch block",
+    "Right bundle branch block","Sinus tachycardia","Ventricular tachycardia",
+    "Acute anterior MI","Complete heart block","Atrial flutter","Pericarditis"];
+  for(const f of fallback){
+    if(pool.length >= count) break;
+    if(!seen.has(f.toLowerCase())){pool.push(f);seen.add(f.toLowerCase())}
+  }
+  return pool.slice(0,count);
+}
+
+function shuffle(arr){
+  const a = [...arr];
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+  return a;
+}
+
+function startQuiz(opts){
+  let cases = filterCases(opts);
+  if(!cases.length){alert("No cases match those filters.");return}
+  // Weighted shuffle: wrong answers 3x more likely to appear
+  const prog = getProgress();
+  let weighted = [];
+  cases.forEach(c=>{
+    const p = prog[c.source_url];
+    const w = (p && !p.correct) ? 3 : 1;
+    for(let i=0;i<w;i++) weighted.push(c);
+  });
+  weighted = shuffle(weighted);
+  // Deduplicate keeping order
+  const seen = new Set();
+  const deduped = [];
+  for(const c of weighted){
+    if(seen.has(c.source_url)) continue;
+    seen.add(c.source_url);
+    deduped.push(c);
+  }
+  let limit = parseInt(opts.count)||20;
+  if(limit === 0 || limit > deduped.length) limit = deduped.length;
+  const questions = deduped.slice(0, limit).map(c=>{
+    const correct = getPrimaryDiagnosis(c);
+    const distractors = getDistractors(c, DATA.cases);
+    const choices = shuffle([{text:correct,correct:true},...distractors.map(d=>({text:d,correct:false}))]);
+    return {case:c, choices, answered:false, selectedIdx:null};
+  });
+  state.quiz = {questions, index:0, answers:{}, score:{c:0,t:0}, config:opts};
+  document.getElementById("quiz-filters").parentElement.classList.add("hidden");
+  document.getElementById("quiz-area").classList.remove("hidden");
+  document.getElementById("quiz-results").classList.add("hidden");
+  renderQuestion();
+}
+
+function renderQuestion(){
+  const q = state.quiz;
+  if(q.index >= q.questions.length){showResults();return}
+  const item = q.questions[q.index];
+  const c = item.case;
+  // Progress
+  document.getElementById("q-progress").textContent = `${q.index+1} / ${q.questions.length}`;
+  document.getElementById("q-score").textContent = `Score: ${q.score.c}/${q.score.t}`;
+  document.getElementById("q-bar").style.width = (q.index/q.questions.length*100)+"%";
+  // Image
+  const imgDiv = document.getElementById("q-image");
+  if(c.image_url){
+    imgDiv.innerHTML = `<img src="${esc(c.image_url)}" alt="ECG" onerror="this.parentElement.innerHTML='<div class=img-error>Image unavailable - visit <a href=\\'${esc(c.source_url)}\\' target=_blank>original case</a></div>'">`;
+  }else{
+    imgDiv.innerHTML = '<div class="img-error">No ECG image available</div>';
+  }
+  // Scenario
+  const title = c.title || "";
+  const hist = c.history || "";
+  document.getElementById("q-scenario").innerHTML = `<strong>${esc(title)}</strong>${hist?"<br>"+esc(hist):""}`;
+  // Choices
+  const choicesDiv = document.getElementById("q-choices");
+  choicesDiv.innerHTML = "";
+  const letters = ["A","B","C","D"];
+  item.choices.forEach((ch,i)=>{
+    const btn = document.createElement("button");
+    btn.className = "choice-btn";
+    btn.dataset.action = "select-answer";
+    btn.dataset.idx = i;
+    btn.innerHTML = `<span class="letter">${letters[i]}</span>${esc(ch.text)}`;
+    if(item.answered){
+      btn.classList.add("disabled");
+      if(ch.correct) btn.classList.add("correct");
+      if(i===item.selectedIdx && !ch.correct) btn.classList.add("wrong");
+    }
+    choicesDiv.appendChild(btn);
+  });
+  // Explanation
+  const expDiv = document.getElementById("q-explanation");
+  if(item.answered){
+    const isCorrect = item.choices[item.selectedIdx]?.correct;
+    expDiv.className = `explanation ${isCorrect?"correct-exp":"wrong-exp"}`;
+    expDiv.classList.remove("hidden");
+    expDiv.innerHTML = `<h4>${isCorrect?"✓ Correct!":"✗ Incorrect"}</h4>
+      <div class="full-diag"><strong>Full diagnosis:</strong><br>${esc(c.diagnosis||"N/A")}</div>`;
+  }else{
+    expDiv.classList.add("hidden");
+  }
+  // Source
+  document.getElementById("q-source").innerHTML = `<a href="${esc(c.source_url)}" target="_blank">View original case ↗</a> | Level ${c.level}`;
+  // Nav buttons
+  document.getElementById("btn-prev").classList.toggle("hidden", q.index===0);
+  document.getElementById("btn-next").classList.toggle("hidden", !item.answered);
+  document.getElementById("btn-next").textContent = q.index >= q.questions.length-1 ? "Show Results" : "Next";
+}
+
+function selectAnswer(idx){
+  const item = state.quiz.questions[state.quiz.index];
+  if(item.answered) return;
+  item.answered = true;
+  item.selectedIdx = idx;
+  const isCorrect = item.choices[idx].correct;
+  state.quiz.score.t++;
+  if(isCorrect) state.quiz.score.c++;
+  // Save progress
+  const prog = getProgress();
+  const key = item.case.source_url;
+  const prev = prog[key] || {attempts:0,correct:false};
+  prog[key] = {attempts:prev.attempts+1, correct:isCorrect, last:new Date().toISOString().slice(0,10)};
+  saveProgress(prog);
+  renderQuestion();
+}
+
+function showResults(){
+  document.getElementById("quiz-area").classList.add("hidden");
+  document.getElementById("quiz-results").classList.remove("hidden");
+  const s = state.quiz.score;
+  const pct = s.t?Math.round(s.c/s.t*100):0;
+  const scoreEl = document.getElementById("r-score");
+  scoreEl.textContent = `${pct}%`;
+  scoreEl.className = `score ${pct>=70?"good":pct>=50?"ok":"bad"}`;
+  document.getElementById("r-detail").textContent = `${s.c} correct out of ${s.t} questions`;
+  // Breakdown by tag
+  const tagStats = {};
+  state.quiz.questions.forEach(q=>{
+    const correct = q.choices[q.selectedIdx]?.correct;
+    q.case.tags.forEach(t=>{
+      if(!tagStats[t]) tagStats[t]={c:0,t:0};
+      tagStats[t].t++;
+      if(correct) tagStats[t].c++;
+    });
+  });
+  let html = '<h4 style="margin-bottom:12px">Category Breakdown</h4>';
+  Object.entries(tagStats).sort((a,b)=>a[1].c/a[1].t - b[1].c/b[1].t).forEach(([tag,st])=>{
+    const p = Math.round(st.c/st.t*100);
+    const m = TAG_META[tag]||{name:tag,color:"#999"};
+    html += `<div class="bar-label"><span>${m.icon||""} ${m.name}</span><span>${p}% (${st.c}/${st.t})</span></div>
+      <div class="bar-outer"><div class="bar-inner" style="width:${p}%;background:${p>=70?'var(--secondary)':p>=50?'#f39c12':'var(--danger)'}"></div></div>`;
+  });
+  document.getElementById("r-breakdown").innerHTML = html;
+}
+
+// BROWSE
+function renderBrowse(){
+  const level = document.getElementById("b-level").value;
+  const cat = document.getElementById("b-category").value;
+  const search = document.getElementById("b-search").value.toLowerCase();
+  let cases = [...DATA.cases];
+  if(level) cases = cases.filter(c=>String(c.level)===level);
+  if(cat) cases = cases.filter(c=>c.tags.includes(cat));
+  if(search) cases = cases.filter(c=>(c.title+" "+c.diagnosis+" "+c.history).toLowerCase().includes(search));
+  state.browse.filtered = cases;
+  state.browse.page = 0;
+  renderBrowsePage();
+}
+
+function renderBrowsePage(){
+  const {filtered, page, perPage} = state.browse;
+  const start = page * perPage;
+  const slice = filtered.slice(start, start+perPage);
+  document.getElementById("b-count").textContent = `${filtered.length} cases`;
+  const grid = document.getElementById("browse-grid");
+  grid.innerHTML = "";
+  const detail = document.getElementById("browse-detail");
+  grid.classList.remove("hidden");
+  detail.classList.add("hidden");
+  slice.forEach(c=>{
+    const d = document.createElement("div");
+    d.className = "browse-card";
+    d.dataset.action = "view-case";
+    d.dataset.url = c.source_url;
+    d.innerHTML = `<img src="${esc(c.image_url||'')}" alt="ECG" loading="lazy" onerror="this.style.display='none'">
+      <div class="info"><h4>${esc(c.title||'Case')}</h4>
+      <div class="lvl">Level ${c.level}</div>
+      <div class="diag">${esc(c.short||'')}</div></div>`;
+    grid.appendChild(d);
+  });
+  // Pager
+  const totalPages = Math.ceil(filtered.length/perPage);
+  const pager = document.getElementById("browse-pager");
+  pager.innerHTML = "";
+  if(totalPages>1){
+    for(let i=0;i<totalPages;i++){
+      const b = document.createElement("button");
+      b.className = `btn ${i===page?"btn-primary":"btn-outline"}`;
+      b.style.cssText = "padding:6px 12px;font-size:.8rem;min-width:36px";
+      b.textContent = i+1;
+      b.dataset.action = "browse-page";
+      b.dataset.page = i;
+      pager.appendChild(b);
+    }
+  }
+}
+
+function showCaseDetail(url){
+  const c = DATA.cases.find(x=>x.source_url===url);
+  if(!c) return;
+  state.browse.detailCase = c;
+  document.getElementById("browse-grid").classList.add("hidden");
+  document.getElementById("browse-pager").innerHTML = "";
+  const detail = document.getElementById("browse-detail");
+  detail.classList.remove("hidden");
+  document.getElementById("bd-title").textContent = c.title||"Case";
+  document.getElementById("bd-level").textContent = `Level ${c.level} | ${c.tags.map(t=>TAG_META[t]?.name||t).join(", ")}`;
+  document.getElementById("bd-image").innerHTML = c.image_url?`<img src="${esc(c.image_url)}" alt="ECG">`:'<div class="img-error">No image</div>';
+  document.getElementById("bd-history").textContent = c.history||"No history available";
+  document.getElementById("bd-diagnosis").textContent = c.diagnosis||"N/A";
+  document.getElementById("bd-source").innerHTML = `<a href="${esc(c.source_url)}" target="_blank">View on ecgmadesimple.ca ↗</a>`;
+}
+
+// STATS
+function renderStats(){
+  const prog = getProgress();
+  const entries = Object.entries(prog);
+  const total = DATA.cases.length;
+  const answered = entries.length;
+  const correct = entries.filter(([,v])=>v.correct).length;
+  const pct = answered?Math.round(correct/answered*100):0;
+  // Per-tag stats
+  const tagStats = {};
+  DATA.cases.forEach(c=>{
+    const p = prog[c.source_url];
+    c.tags.forEach(t=>{
+      if(!tagStats[t]) tagStats[t]={total:0,attempted:0,correct:0};
+      tagStats[t].total++;
+      if(p){tagStats[t].attempted++;if(p.correct)tagStats[t].correct++}
+    });
+  });
+  let html = `
+    <div class="stat-card"><h4>Overall Progress</h4>
+      <div class="big-num">${pct}%</div>
+      <p style="color:var(--text-light)">${correct} correct / ${answered} attempted / ${total} total</p>
+      <div class="bar-outer" style="margin-top:12px"><div class="bar-inner" style="width:${answered/total*100}%;background:var(--primary)"></div></div>
+      <p style="font-size:.8rem;color:var(--text-light)">${Math.round(answered/total*100)}% coverage</p>
+    </div>`;
+  Object.entries(TAG_META).forEach(([tag,m])=>{
+    const s = tagStats[tag];
+    if(!s||!s.total) return;
+    const tp = s.attempted?Math.round(s.correct/s.attempted*100):0;
+    const cov = Math.round(s.attempted/s.total*100);
+    html += `<div class="stat-card" style="border-top:3px solid ${m.color}">
+      <h4>${m.icon} ${m.name}</h4>
+      <div style="font-size:1.5rem;font-weight:700;color:${tp>=70?'var(--secondary)':tp>=50?'#f39c12':'var(--danger)'}">${tp}%</div>
+      <p style="font-size:.85rem;color:var(--text-light)">${s.correct}/${s.attempted} correct | ${s.total} total</p>
+      <div class="bar-label" style="margin-top:8px"><span>Coverage</span><span>${cov}%</span></div>
+      <div class="bar-outer"><div class="bar-inner" style="width:${cov}%;background:${m.color}"></div></div>
+    </div>`;
+  });
+  document.getElementById("stats-grid").innerHTML = html;
+}
+
+// UTIL
+function esc(s){
+  if(!s) return "";
+  const d = document.createElement("div");
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+// EVENT DELEGATION
+document.addEventListener("click",e=>{
+  const btn = e.target.closest("[data-action]");
+  const nav = e.target.closest("[data-screen]");
+  if(nav && !btn){
+    e.preventDefault();
+    showScreen(nav.dataset.screen);
+    if(nav.dataset.screen==="quiz"){
+      document.getElementById("quiz-filters").parentElement.classList.remove("hidden");
+      document.getElementById("quiz-area").classList.add("hidden");
+      document.getElementById("quiz-results").classList.add("hidden");
+    }
+    return;
+  }
+  if(!btn) return;
+  const action = btn.dataset.action;
+  if(action==="start-random-quiz"){
+    showScreen("quiz");
+    startQuiz({count:"20"});
+  }
+  if(action==="quiz-category"){
+    showScreen("quiz");
+    document.getElementById("f-category").value = btn.dataset.tag;
+    startQuiz({tag:btn.dataset.tag, count:"20"});
+  }
+  if(action==="quiz-level"){
+    showScreen("quiz");
+    document.getElementById("f-level").value = btn.dataset.level;
+    startQuiz({level:btn.dataset.level, count:"20"});
+  }
+  if(action==="start-quiz"){
+    const opts = {
+      level:document.getElementById("f-level").value,
+      tag:document.getElementById("f-category").value,
+      count:document.getElementById("f-count").value,
+      wrongOnly:document.getElementById("f-wrong-only").checked,
+      unseenOnly:document.getElementById("f-unseen").checked,
+    };
+    startQuiz(opts);
+  }
+  if(action==="select-answer") selectAnswer(parseInt(btn.dataset.idx));
+  if(action==="next-q"){
+    state.quiz.index++;
+    renderQuestion();
+  }
+  if(action==="prev-q"){
+    if(state.quiz.index>0){state.quiz.index--;renderQuestion()}
+  }
+  if(action==="retry-quiz"){
+    startQuiz(state.quiz.config);
+  }
+  if(action==="review-wrong"){
+    const wrongCases = state.quiz.questions
+      .filter(q=>!q.choices[q.selectedIdx]?.correct)
+      .map(q=>q.case);
+    if(!wrongCases.length){alert("No wrong answers to review!");return}
+    showScreen("quiz");
+    // Build quiz from wrong answers only
+    const questions = wrongCases.map(c=>{
+      const correct = getPrimaryDiagnosis(c);
+      const distractors = getDistractors(c, DATA.cases);
+      const choices = shuffle([{text:correct,correct:true},...distractors.map(d=>({text:d,correct:false}))]);
+      return {case:c, choices, answered:false, selectedIdx:null};
+    });
+    state.quiz = {questions, index:0, answers:{}, score:{c:0,t:0}, config:state.quiz.config};
+    document.getElementById("quiz-filters").parentElement.classList.add("hidden");
+    document.getElementById("quiz-area").classList.remove("hidden");
+    document.getElementById("quiz-results").classList.add("hidden");
+    renderQuestion();
+  }
+  if(action==="zoom-img"){
+    const img = btn.querySelector("img");
+    if(img && img.src){
+      document.getElementById("modal-img").src = img.src;
+      document.getElementById("img-modal").classList.remove("hidden");
+    }
+  }
+  if(action==="close-modal") document.getElementById("img-modal").classList.add("hidden");
+  if(action==="view-case") showCaseDetail(btn.dataset.url);
+  if(action==="close-detail") renderBrowsePage();
+  if(action==="browse-page"){
+    state.browse.page = parseInt(btn.dataset.page);
+    renderBrowsePage();
+  }
+  if(action==="reset-stats"){
+    if(confirm("Reset all progress? This cannot be undone.")){
+      localStorage.removeItem("ecg-progress");
+      renderStats();
+    }
+  }
+});
+
+// Browse filters
+["b-level","b-category"].forEach(id=>{
+  document.getElementById(id).addEventListener("change",()=>{
+    if(state.screen==="browse") renderBrowse();
+  });
+});
+document.getElementById("b-search").addEventListener("input",()=>{
+  if(state.screen==="browse") renderBrowse();
+});
+
+// Keyboard shortcuts
+document.addEventListener("keydown",e=>{
+  if(state.screen!=="quiz" || !state.quiz.questions.length) return;
+  const item = state.quiz.questions[state.quiz.index];
+  if(!item) return;
+  if(!item.answered && e.key>="1" && e.key<="4"){
+    selectAnswer(parseInt(e.key)-1);
+    e.preventDefault();
+  }
+  if(item.answered && (e.key==="Enter" || e.key==="ArrowRight")){
+    state.quiz.index++;
+    renderQuestion();
+    e.preventDefault();
+  }
+  if(e.key==="ArrowLeft" && state.quiz.index>0){
+    state.quiz.index--;
+    renderQuestion();
+    e.preventDefault();
+  }
+  if(e.key==="Escape"){
+    document.getElementById("img-modal").classList.add("hidden");
+  }
+});
+
+init();
+})();
+</script>
+</body>
+</html>
